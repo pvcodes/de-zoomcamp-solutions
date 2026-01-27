@@ -2,13 +2,13 @@
 
 This repository consists of my submissions from [Data Engineering Zoomcamp](https://github.com/DataTalksClub/data-engineering-zoomcamp) 2026.
 
-## Modules
+# Modules
 
 - [Module 1: Docker & SQL](#module-1-docker--sql)
 
----
+## Module 1: Docker & SQL
 
-### Module 1: Docker & SQL
+### SQL
 
 #### Q1. Understanding Docker images
 
@@ -44,7 +44,7 @@ Run docker with the python:3.13 image. Use an entrypoint bash to interact with t
    pip -V
 ```
 
-**Answer:** 25.3
+**Answer:** `25.3`
 
 ![Answer for Q1](/assets/ans-q1.png)
 
@@ -103,7 +103,7 @@ In contrast, to connect to the PostgreSQL database from the host machine, we mus
 
 ---
 
-#### Prepare the Data
+### Prepare the Data
 
 Download the green taxi trips data for November 2025:
 
@@ -128,9 +128,18 @@ For the trips in November 2025 (lpep_pickup_datetime between '2025-11-01' and '2
 - [ ] 8,254
 - [ ] 8,421
 
-**Answer:** 8,007
+**Answer:** `8,007`
 
-Check the jupyter notebook outputs for the fiter logic
+```sql
+SELECT COUNT(*) AS trip_count
+FROM green_tripdata
+WHERE 
+    lpep_pickup_datetime >= '2025-11-01' AND 
+    lpep_pickup_datetime < '2025-12-01' AND 
+    trip_distance <= 1;
+```
+
+For pandas solution, check [jupyter notebook](/01-docker-sql/solution.ipynb).
 
 ---
 
@@ -142,16 +151,23 @@ Use the pick up time for your calculations.
 
 **Options:**
 
-- [ ] 2025-11-14
+- [x] 2025-11-14
 - [ ] 2025-11-20
 - [ ] 2025-11-23
 - [ ] 2025-11-25
 
-**Answer:**
+**Answer:** `2025-11-14`
 
-Both images are running in the same Docker network, so for the `pgadmin` container, the `postgres` container named `db` is accessible within the local network environment. pgAdmin can connect using the service name `db` as the host with the default port `5432`.
+```sql
+SELECT DATE(lpep_pickup_datetime) AS day
+FROM green_tripdata
+WHERE 
+  trip_distance < 100
+ORDER BY trip_distance DESC
+LIMIT 1;
+```
 
-In contrast, to connect to the PostgreSQL database from the host machine, we must use `localhost` as the host and `5433` (the exposed/mapped port) as the port.
+For pandas solution, check [jupyter notebook](/01-docker-sql/solution.ipynb).
 
 ---
 
@@ -161,16 +177,24 @@ Which was the pickup zone with the largest total_amount (sum of all trips) on No
 
 **Options:**
 
-- [ ] East Harlem North
+- [x] East Harlem North
 - [ ] East Harlem South
 - [ ] Morningside Heights
 - [ ] Forest Hills
 
-**Answer:**
+**Answer:** `East Harlem North`
 
-Both images are running in the same Docker network, so for the `pgadmin` container, the `postgres` container named `db` is accessible within the local network environment. pgAdmin can connect using the service name `db` as the host with the default port `5432`.
-
-In contrast, to connect to the PostgreSQL database from the host machine, we must use `localhost` as the host and `5433` (the exposed/mapped port) as the port.
+```sql
+SELECT t.Zone, SUM(g.total_amount) AS max_total_amount
+FROM green_tripdata g
+JOIN taxi_zone t ON g.PULocationID = t.LocationID
+WHERE 
+    g.lpep_pickup_datetime >= '2025-11-18' AND 
+    g.lpep_pickup_datetime < '2025-12-19'
+GROUP BY t.Zone
+ORDER BY max_total_amount DESC
+LIMIT 1;
+```
 
 ---
 
@@ -183,23 +207,35 @@ Note: it's tip , not trip. We need the name of the zone, not the ID.
 **Options:**
 
 - [ ] JFK Airport
-- [ ] Yorkville West
+- [x] Yorkville West
 - [ ] East Harlem North
 - [ ] LaGuardia Airport
 
-**Answer:**
+**Answer:** `Yorkville West`
 
-Both images are running in the same Docker network, so for the `pgadmin` container, the `postgres` container named `db` is accessible within the local network environment. pgAdmin can connect using the service name `db` as the host with the default port `5432`.
-
-In contrast, to connect to the PostgreSQL database from the host machine, we must use `localhost` as the host and `5433` (the exposed/mapped port) as the port.
+```sql
+SELECT 
+    t_dropoff.Zone AS dropoff_zone, 
+    MAX(g.tip_amount) AS largest_tip
+FROM green_tripdata g
+JOIN taxi_zone t_pickup ON g.PULocationID = t_pickup.LocationID
+JOIN taxi_zone t_dropoff ON g.DOLocationID = t_dropoff.LocationID
+WHERE 
+    t_pickup.Zone = 'East Harlem North' AND
+    g.lpep_pickup_datetime >= '2025-11-01' AND 
+    g.lpep_pickup_datetime < '2025-12-01'
+GROUP BY t_dropoff.Zone
+ORDER BY largest_tip DESC
+LIMIT 1;
+```
 
 ---
 
-#### Terraform
+### Terraform
 
-In this section homework we'll prepare the environment by creating resources in GCP with Terraform. In your VM on GCP/Laptop/GitHub Codespace install Terraform. Copy the files from the course repo here to your VM/Laptop/GitHub Codespace.
+In this section homework we'll prepare the environment by creating resources in ~~GCP~~ AWS with Terraform. In your VM on AWS/Laptop/GitHub Codespace install Terraform. Copy the files from the course repo here to your VM/Laptop/GitHub Codespace.
 
-Modify the files as necessary to create a GCP Bucket and Big Query Dataset.
+Modify the files as necessary to create a ~~GCP Bucket~~ AWS S3 and ~~Big Query~~ AWS Redshift Dataset.
 
 ---
 
@@ -216,7 +252,15 @@ Which of the following sequences, respectively, describes the workflow for:
 - [ ] terraform import, terraform apply -y, terraform destroy
 - [ ] teraform init, terraform plan -auto-apply, terraform rm
 - [ ] terraform init, terraform run -auto-approve, terraform destroy
-- [ ] terraform init, terraform apply -auto-approve, terraform destroy
+- [x] terraform init, terraform apply -auto-approve, terraform destroy
 - [ ] terraform import, terraform apply -y, terraform rm
+
+**Answer**: `terraform init, terraform apply -auto-approve, terraform destroy`
+
+The flow would be:
+
+1. Initialize Terraform (`terraform init`)
+2. After the [main.tf](/01-docker-sql/terraform/main.tf) is created and the configuration is added, apply with auto-approval (`terraform apply -auto-approve`)
+3. Then remove the services (`terraform destroy`)
 
 ---
